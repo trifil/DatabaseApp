@@ -97,12 +97,13 @@ public class Controller implements ActionListener{
 
     public void delete(String table, int id)
     {
-        String sql = "DELETE FROM " + table + " WHERE id = " + id;
+        String sql = "DELETE FROM " + table + " WHERE " + TABLES.get(table)[0] +" = ?";
 
         try{
             Connection conn = Database.getConnection();
-            Statement stmnt = conn.createStatement();
-            stmnt.executeUpdate(sql);
+            PreparedStatement stmnt = conn.prepareStatement(sql);
+            stmnt.setInt(1,id);
+            stmnt.executeUpdate();
 
         } catch (Exception e)
         {

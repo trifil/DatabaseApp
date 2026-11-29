@@ -26,9 +26,9 @@ public class InputWindow {
             {
                 String[] choices = ENUM_CHOICES.get(cur);
                 // Creation of choices
+                System.out.println(cur + ": ");
                 for(int j=0; j<choices.length;j++)
                 {
-                    System.out.println(cur + ": ");
                     System.out.println("["+ (j+1) + "] " + choices[j]);
                 }
                 int choice = Integer.parseInt(sc.nextLine().trim());
@@ -46,8 +46,8 @@ public class InputWindow {
         System.out.print("Which "+ cols[0] + " do you want to edit? ");
         List<String> tempIn = new ArrayList<>(List.of(sc.nextLine().trim()));
         
-        tempIn.addAll(Arrays.asList(askInput(table, cols)));
-        return tempIn.toArray(new String[cols.length+1]);
+        tempIn.addAll(Arrays.asList(askInput(table, Arrays.copyOfRange(cols,1,cols.length))));
+        return tempIn.toArray(new String[0]);
     }
 
     public static int askDelete(String idStr)
