@@ -4,10 +4,10 @@ import java.io.*;
 import java.nio.file.*;
 
 public class Database {
-    static final String SERVER_URL = "jbdc:mysql://localhost:3306/";
-    static final String DB_URL = "jbdc:mysql://localhost:3306/venue_management";
-    static final String USER = "root";
-    static final String PASS = "p@ssword";
+    private static final String SERVER_URL = "jdbc:mysql://localhost:3306/?allowMultiQueries=true";
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/venue_management";
+    private static final String USER = "root";
+    private static final String PASS = "p@ssword";
 
     public static void init() throws SQLException, IOException
     {
@@ -17,7 +17,6 @@ public class Database {
             Statement stmt = conn.createStatement();)
         {
             stmt.execute(dbScript);
-            
         }
     }
 

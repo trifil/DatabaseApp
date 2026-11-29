@@ -2,12 +2,12 @@ CREATE DATABASE IF NOT EXISTS venue_management;
 USE venue_management;
 
 CREATE TABLE IF NOT EXISTS Members (
-    member_ID         INT(11)       NOT NULL,
-    first_name        VARCHAR(20)   NOT NULL,
-    last_name         VARCHAR(20)   NOT NULL,
-    contact_num       VARCHAR(15)   NOT NULL,
-    date_joined       DATE          NOT NULL,
-    expiration_date   DATE          NOT NULL,
+    member_ID INT(11) NOT NULL,
+    first_name VARCHAR(20) NOT NULL,
+    last_name VARCHAR(20) NOT NULL,
+    contact_num VARCHAR(15) NOT NULL,
+    date_joined DATE NOT NULL,
+    expiration_date DATE NOT NULL,
     membership_status ENUM('Active', 'Inactive') NOT NULL,
     PRIMARY KEY (member_ID)
 );

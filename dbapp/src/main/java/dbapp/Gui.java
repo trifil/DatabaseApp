@@ -1,5 +1,4 @@
 package dbapp;
-import dbapp.*;
 import java.sql.*;
 import javax.swing.*;
 import java.awt.event.*;
