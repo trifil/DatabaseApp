@@ -6,6 +6,14 @@ import java.io.*;
 import javax.swing.*;
 import java.awt.event.*;
 
+/*
+    Notes:
+    - Main idea when executing an sql line: 
+        Statement = <ACTION> <table> (<columns>,...) VALUES (?,..col)
+        prepareStatement(Statement)
+        Statement.setString(<colNumber>, <value>)
+ */
+
 public class Controller implements ActionListener{
     private static Map<String,String[]> TABLES = new HashMap<>(Map.of(
         "bookings", new String[]{"booking_ID","member_ID","venue_ID","employee_ID","booking_date","start_time","end_time"},
@@ -47,13 +55,13 @@ public class Controller implements ActionListener{
                     + "?" + ", ?".repeat(cols.length-1) + ")";
         try{
             Connection conn = Database.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql);
+            PreparedStatement stmnt = conn.prepareStatement(sql);
 
             for(int i=0;i<inputs.length;i++)
             {
-                ps.setString(i+1, inputs[i]);
+                stmnt.setString(i+1, inputs[i]);
             }
-            ps.executeUpdate();
+            stmnt.executeUpdate();
         } catch (Exception e)
         {
             System.out.println(e);
