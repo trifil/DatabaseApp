@@ -39,10 +39,12 @@ public class Controller implements ActionListener{
                 add(table, inputs);
             } 
             case "update" -> {
-                update(table);
+                String[] inputs = InputWindow.askUpdate(table,TABLES.get(table));
+                update(table,inputs);
             }
             case "delete" -> {
-                delete(table);
+                int id = InputWindow.askDelete(TABLES.get(table)[0]);
+                delete(table,id);
             }
         }
     }
@@ -68,14 +70,44 @@ public class Controller implements ActionListener{
         }
     }
 
-    public void update(String table)
+    public void update(String table, String[] inputs)
     {
+        String[] cols = TABLES.get(table);
+        
+        String[] setCols = Arrays.copyOfRange(cols,1,cols.length);
+        String set = String.join(" = ?, ", setCols) + " = ?";
 
+        String sql = "UPDATE " + table + " SET " + set + " WHERE " + cols[0] + " = ?";
+
+        try{
+            Connection conn = Database.getConnection();
+            PreparedStatement stmnt = conn.prepareStatement(sql);
+
+            for(int i=1;i<inputs.length;i++)
+            {
+                stmnt.setString(i, inputs[i]);
+            }
+            stmnt.setString(inputs.length,inputs[0]);
+            stmnt.executeUpdate();
+        } catch (Exception e)
+        {
+            System.out.println(e);
+        }
     }
 
-    public void delete(String table)
+    public void delete(String table, int id)
     {
+        String sql = "DELETE FROM " + table + " WHERE id = " + id;
 
+        try{
+            Connection conn = Database.getConnection();
+            Statement stmnt = conn.createStatement();
+            stmnt.executeUpdate(sql);
+
+        } catch (Exception e)
+        {
+            System.out.println(e);
+        }
     }
     
     public void messageWindow(String msg)

@@ -25,6 +25,7 @@ public class InputWindow {
             if(ENUM_CHOICES.containsKey(cur))
             {
                 String[] choices = ENUM_CHOICES.get(cur);
+                // Creation of choices
                 for(int j=0; j<choices.length;j++)
                 {
                     System.out.println(cur + ": ");
@@ -33,11 +34,25 @@ public class InputWindow {
                 int choice = Integer.parseInt(sc.nextLine().trim());
                 inputs[i] = choices[choice-1];
             } else {
-                System.out.println(cur + ": ");
+                System.out.print(cur + ": ");
                 inputs[i] = sc.nextLine().trim();
             }
         }
-
         return inputs;
+    }
+
+    public static String[] askUpdate(String table, String[] cols)
+    {   
+        System.out.print("Which "+ cols[0] + " do you want to edit? ");
+        List<String> tempIn = new ArrayList<>(List.of(sc.nextLine().trim()));
+        
+        tempIn.addAll(Arrays.asList(askInput(table, cols)));
+        return tempIn.toArray(new String[cols.length+1]);
+    }
+
+    public static int askDelete(String idStr)
+    {
+        System.out.println("Which " + idStr + " do you want to delete? ");
+        return Integer.parseInt(sc.nextLine().trim());
     }
 }
