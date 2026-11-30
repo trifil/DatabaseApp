@@ -23,29 +23,151 @@ public class Controller implements ActionListener{
         "venues", new String[]{"venue_id","venue_name","sport_type","hourly_rate","capacity","availability_status"}
     ));
 
+    // SQL table name
+    private static final Map<String, String> SQL_TABLE_NAMES = Map.of(
+            "bookings", "Bookings",
+            "employees", "Employees",
+            "members", "Members",
+            "rental", "Rental",
+            "venues", "Venues"
+    );
+
+    // Reference to the GUI
+    private final Gui gui;
+
+    // Initialize selected table
+    private String activeTable = "bookings";
+
+    // Constructor
+    public Controller(Gui gui){
+        this.gui = gui;
+
+        gui.getAddButton().addActionListener(this);
+        gui.getUpdateButton().addActionListener(this);
+        gui.getDeleteButton().addActionListener(this);
+
+        // connect navigation buttons to the controller
+        for(JButton button : gui.getTableButtons()){
+            String table = button.getText().toLowerCase(Locale.ROOT);
+
+            button.setActionCommand("table_" + table);
+            button.addActionListener(this);
+        }
+
+        setCrudActionCommands();
+        loadTable(activeTable);
+    }
+
+    private void setCrudActionCommands(){
+        gui.getAddButton().setActionCommand(activeTable + "_add");
+        gui.getUpdateButton().setActionCommand(activeTable + "_update");
+        gui.getDeleteButton().setActionCommand(activeTable + "_delete");
+    }
+
     // Button Listeners
     @Override 
     public void actionPerformed(ActionEvent e)
     {
         String actionCmd = e.getActionCommand();
+
+        if(actionCmd.startsWith("table")){
+
+            String selectedTable = actionCmd.substring(6);
+
+            if(TABLES.containsKey(selectedTable)){
+                activeTable = selectedTable;
+
+                setCrudActionCommands();
+                loadTable(activeTable);
+            }
+
+            return;
+        }
+
+        //CRUD buttons
+        int separator = actionCmd.lastIndexOf('_');
+
+        if(separator == -1){
+            return;
+        }
+
         String table = actionCmd.substring(0,actionCmd.lastIndexOf('_'));   // "<tableName>" _ ...
         String action = actionCmd.substring(actionCmd.lastIndexOf('_')+1);  // ... _ "<action>"
-        
+
+        if(!TABLES.containsKey(table)){
+            return;
+        }
         
         switch(action)
         {
             case "add" -> {
                 String[] inputs = InputWindow.askInput(table,TABLES.get(table));
-                add(table, inputs);
-            } 
+
+                if(inputs != null) {
+                    add(table, inputs);
+                }
+            }
             case "update" -> {
                 String[] inputs = InputWindow.askUpdate(table,TABLES.get(table));
-                update(table,inputs);
+
+                if(inputs != null) {
+                    update(table,inputs);
+                }
             }
             case "delete" -> {
                 int id = InputWindow.askDelete(TABLES.get(table)[0]);
-                delete(table,id);
+
+                if(id >= 0){
+                    int confirm = JOptionPane.showConfirmDialog(gui,
+                            "Are you sure you want to delete this record?",
+                            "Confirm Delete",
+                            JOptionPane.YES_NO_OPTION);
+
+                    if(confirm == JOptionPane.YES_OPTION){
+                        delete(table, id);
+                    }
+                }
             }
+        }
+    }
+
+    // Retrieve and display records
+    public void loadTable(String table){
+
+        String sql = "SELECT * FROM " + SQL_TABLE_NAMES.get(table);
+
+        try{
+            Connection conn = Database.getConnection();
+            Statement stmnt = conn.createStatement();
+            ResultSet resultSet = stmnt.executeQuery(sql);
+
+            ResultSetMetaData metaData = resultSet.getMetaData();
+
+            int columnCount = metaData.getColumnCount();
+
+            String[] columns = new String[columnCount];
+
+            for(int i = 0; i < columnCount; i++){
+                columns[i] = metaData.getColumnLabel(i + 1);
+            }
+
+            List<Object[]> rows = new ArrayList<>();
+
+            while(resultSet.next()){
+
+                Object[] row = new Object[columnCount];
+
+                for(int i = 0; i < columnCount; i++){
+                    row[i] = resultSet.getObject(i + 1);
+                }
+
+                rows.add(row);
+            }
+
+            gui.displayTable(columns, rows.toArray(new Object[0][]));
+
+        } catch(SQLException e){
+            messageWindow("Unable to load " + table + ":\n" + e.getMessage());
         }
     }
 
@@ -64,9 +186,13 @@ public class Controller implements ActionListener{
                 stmnt.setString(i+1, inputs[i]);
             }
             stmnt.executeUpdate();
-        } catch (Exception e)
+
+            loadTable(table);
+            messageWindow("Record added successfully!");
+
+        } catch (SQLException e)
         {
-            System.out.println(e);
+            messageWindow("Unable to add record:\n" + e.getMessage());
         }
     }
 
@@ -77,7 +203,7 @@ public class Controller implements ActionListener{
         String[] setCols = Arrays.copyOfRange(cols,1,cols.length);
         String set = String.join(" = ?, ", setCols) + " = ?";
 
-        String sql = "UPDATE " + table + " SET " + set + " WHERE " + cols[0] + " = ?";
+        String sql = "UPDATE " + SQL_TABLE_NAMES.get(table) + " SET " + set + " WHERE " + cols[0] + " = ?";
 
         try{
             Connection conn = Database.getConnection();
@@ -88,31 +214,48 @@ public class Controller implements ActionListener{
                 stmnt.setString(i, inputs[i]);
             }
             stmnt.setString(inputs.length,inputs[0]);
-            stmnt.executeUpdate();
-        } catch (Exception e)
+            int affectedRows = stmnt.executeUpdate();
+
+            loadTable(table);
+
+            if(affectedRows > 0){
+                messageWindow("Record updated successfully!");
+            } else{
+                messageWindow("No matching record found.");
+            }
+
+        } catch (SQLException e)
         {
-            System.out.println(e);
+            messageWindow("Unable to update record:\n" + e.getMessage());
         }
     }
 
     public void delete(String table, int id)
     {
-        String sql = "DELETE FROM " + table + " WHERE " + TABLES.get(table)[0] +" = ?";
+        String sql = "DELETE FROM " + SQL_TABLE_NAMES.get(table) + " WHERE " + TABLES.get(table)[0] +" = ?";
 
         try{
             Connection conn = Database.getConnection();
             PreparedStatement stmnt = conn.prepareStatement(sql);
             stmnt.setInt(1,id);
-            stmnt.executeUpdate();
+            int affectedRows = stmnt.executeUpdate();
 
-        } catch (Exception e)
+            loadTable(table);
+
+            if(affectedRows > 0){
+                messageWindow("Record deleted successfully!");
+            } else {
+                messageWindow("No matching record found.");
+            }
+
+        } catch (SQLException e)
         {
-            System.out.println(e);
+            messageWindow("Unable to delete record:\n" + e.getMessage());
         }
     }
     
     public void messageWindow(String msg)
     {
-        JOptionPane.showMessageDialog(null, msg);
+        JOptionPane.showMessageDialog(gui, msg);
     }
 }
