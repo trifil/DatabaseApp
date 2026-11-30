@@ -55,6 +55,7 @@ public class Controller implements ActionListener{
         }
 
         setCrudActionCommands();
+        updateTableButtons();
         loadTable(activeTable);
     }
 
@@ -62,6 +63,14 @@ public class Controller implements ActionListener{
         gui.getAddButton().setActionCommand(activeTable + "_add");
         gui.getUpdateButton().setActionCommand(activeTable + "_update");
         gui.getDeleteButton().setActionCommand(activeTable + "_delete");
+    }
+
+    private void updateTableButtons()
+    {
+        for(JButton b: gui.getTableButtons())
+        {
+            b.setEnabled(!b.getText().equalsIgnoreCase(activeTable));
+        }
     }
 
     // Button Listeners
@@ -78,6 +87,7 @@ public class Controller implements ActionListener{
                 activeTable = selectedTable;
 
                 setCrudActionCommands();
+                updateTableButtons();
                 loadTable(activeTable);
             }
 

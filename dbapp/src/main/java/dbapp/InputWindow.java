@@ -12,6 +12,10 @@ public class InputWindow {
         "return_status", new String[]{"Returned","Pending","Lost"}
     ));
 
+    private static final Set<String> DATE_COLUMNS = Set.of(
+        "booking_date", "date_hired", "date_joined", "expiration_date", "start_date", "end_date"
+    );
+
     public static String[] askInput(String table, String[] cols)
     {
         JPanel panel = new JPanel(new GridLayout(0,2));
@@ -25,7 +29,11 @@ public class InputWindow {
             if(ENUM_CHOICES.containsKey(cur))
             {
                 fields[i] = new JComboBox<>(ENUM_CHOICES.get(cur));  
-            } else {
+            } else if(DATE_COLUMNS.contains(cur))
+            {
+                fields[i] = new DatePicker();
+            }
+            else {
                 fields[i] = new JTextField(15);
             }
             panel.add(fields[i]);
@@ -43,6 +51,9 @@ public class InputWindow {
             if(fields[i] instanceof JComboBox)
             {
                 inputs[i] = (String) ((JComboBox<?>) fields[i]).getSelectedItem();
+            } else if (fields[i] instanceof DatePicker) 
+            {
+                inputs[i] = ((DatePicker) fields[i]).getDate();
             } else {
                 inputs[i] = ((JTextField) fields[i]).getText().trim();
             }
