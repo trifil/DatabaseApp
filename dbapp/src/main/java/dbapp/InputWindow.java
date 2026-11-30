@@ -1,12 +1,10 @@
 package dbapp;
-import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import javax.swing.*;
 import java.awt.event.*;
 import java.util.*;
 
 public class InputWindow {
-    public static final Scanner sc = new Scanner(System.in); // debug
-
     private static Map<String,String[]> ENUM_CHOICES = new HashMap<>(Map.of(
         "membership_status", new String[]{"Active","Inactive"},
         "employment_status", new String[]{"Active","Inactive"},
@@ -14,45 +12,70 @@ public class InputWindow {
         "return_status", new String[]{"Returned","Pending","Lost"}
     ));
 
-    /* Uses sout for now while theres no GUI */
     public static String[] askInput(String table, String[] cols)
-    {   
-        String[] inputs = new String[cols.length];
+    {
+        JPanel panel = new JPanel(new GridLayout(0,2));
+        JComponent[] fields = new JComponent[cols.length];
+
         for(int i=0; i<cols.length ; i++)
         {
             String cur = cols[i];
+            panel.add(new JLabel(cur + ": "));
 
             if(ENUM_CHOICES.containsKey(cur))
             {
-                String[] choices = ENUM_CHOICES.get(cur);
-                // Creation of choices
-                System.out.println(cur + ": ");
-                for(int j=0; j<choices.length;j++)
-                {
-                    System.out.println("["+ (j+1) + "] " + choices[j]);
-                }
-                int choice = Integer.parseInt(sc.nextLine().trim());
-                inputs[i] = choices[choice-1];
+                fields[i] = new JComboBox<>(ENUM_CHOICES.get(cur));  
             } else {
-                System.out.print(cur + ": ");
-                inputs[i] = sc.nextLine().trim();
+                fields[i] = new JTextField(15);
+            }
+            panel.add(fields[i]);
+        }
+
+        int result = JOptionPane.showConfirmDialog(null, panel, table, JOptionPane.OK_CANCEL_OPTION);
+        if(result != JOptionPane.OK_OPTION)
+        {
+            return null;
+        }
+
+        String[] inputs = new String[cols.length];
+        for(int i=0; i<cols.length ; i++)
+        {
+            if(fields[i] instanceof JComboBox)
+            {
+                inputs[i] = (String) ((JComboBox<?>) fields[i]).getSelectedItem();
+            } else {
+                inputs[i] = ((JTextField) fields[i]).getText().trim();
             }
         }
         return inputs;
     }
 
     public static String[] askUpdate(String table, String[] cols)
-    {   
-        System.out.print("Which "+ cols[0] + " do you want to edit? ");
-        List<String> tempIn = new ArrayList<>(List.of(sc.nextLine().trim()));
-        
-        tempIn.addAll(Arrays.asList(askInput(table, Arrays.copyOfRange(cols,1,cols.length))));
+    {
+        String id = JOptionPane.showInputDialog("Which "+ cols[0] + " do you want to edit? ");
+        if(id == null)
+        {
+            return null;
+        }
+        List<String> tempIn = new ArrayList<>(List.of(id.trim()));
+
+        String[] newValues = askInput(table, Arrays.copyOfRange(cols,1,cols.length));
+        if(newValues == null)
+        {
+            return null;
+        }
+        tempIn.addAll(Arrays.asList(newValues));
         return tempIn.toArray(new String[0]);
     }
 
     public static int askDelete(String idStr)
     {
-        System.out.println("Which " + idStr + " do you want to delete? ");
-        return Integer.parseInt(sc.nextLine().trim());
+        String id = JOptionPane.showInputDialog("Which " + idStr + " do you want to delete? ");
+        try{
+            return Integer.parseInt(id.trim());
+        } catch (Exception e)
+        {
+            return -1;  
+        }
     }
 }
