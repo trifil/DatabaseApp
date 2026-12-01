@@ -16,6 +16,11 @@ public class InputWindow {
         "booking_date", "date_hired", "date_joined", "expiration_date", "start_date", "end_date"
     );
 
+    private static final Map<String,Integer> MAX_LENGTH = Map.of(
+        "first_name", 20, "last_name", 20, "department", 20, "contact_num", 15,
+        "venue_name", 30, "sport_type", 20, "equipment_type", 20
+    );
+
     public static String[] askInput(String table, String[] cols)
     {
         JPanel panel = new JPanel(new GridLayout(0,2));
@@ -38,27 +43,36 @@ public class InputWindow {
             }
             panel.add(fields[i]);
         }
-
-        int result = JOptionPane.showConfirmDialog(null, panel, table, JOptionPane.OK_CANCEL_OPTION);
-        if(result != JOptionPane.OK_OPTION)
-        {
-            return null;
-        }
-
-        String[] inputs = new String[cols.length];
-        for(int i=0; i<cols.length ; i++)
-        {
-            if(fields[i] instanceof JComboBox)
+        
+        while (true) 
+        { 
+            int result = JOptionPane.showConfirmDialog(null, panel, table, JOptionPane.OK_CANCEL_OPTION);
+            if(result != JOptionPane.OK_OPTION)
             {
-                inputs[i] = (String) ((JComboBox<?>) fields[i]).getSelectedItem();
-            } else if (fields[i] instanceof DatePicker) 
-            {
-                inputs[i] = ((DatePicker) fields[i]).getDate();
-            } else {
-                inputs[i] = ((JTextField) fields[i]).getText().trim();
+                return null;
             }
+
+            String[] inputs = new String[cols.length];
+            for(int i=0; i<cols.length ; i++)
+            {
+                if(fields[i] instanceof JComboBox)
+                {
+                    inputs[i] = (String) ((JComboBox<?>) fields[i]).getSelectedItem();
+                } else if (fields[i] instanceof DatePicker) 
+                {
+                    inputs[i] = ((DatePicker) fields[i]).getDate();
+                } else {
+                    inputs[i] = ((JTextField) fields[i]).getText().trim();
+                }
+            }
+
+            String error = validate(cols,inputs);
+            if(error == null)
+                return inputs;
+
+            JOptionPane.showMessageDialog(null, error,"Invalid Input",JOptionPane.ERROR_MESSAGE);
         }
-        return inputs;
+        
     }
 
     public static String[] askUpdate(String table, String[] cols)
@@ -66,6 +80,18 @@ public class InputWindow {
         String id = JOptionPane.showInputDialog("Which "+ cols[0] + " do you want to edit? ");
         if(id == null)
         {
+            return null;
+        }
+
+        if(Integer.parseInt(id.trim()) < 0)
+        {
+            JOptionPane.showMessageDialog(null, cols[0] + " must be a whole number greater than 0.", "Invalid Input", JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
+
+        if(!Controller.checkId(table, id.trim()))
+        {
+            JOptionPane.showMessageDialog(null, "No matching record found.");
             return null;
         }
         List<String> tempIn = new ArrayList<>(List.of(id.trim()));
@@ -88,5 +114,39 @@ public class InputWindow {
         {
             return -1;  
         }
+    }
+
+    private static String validate(String[] cols, String[] inputs)
+    {
+        for(int i=0; i<cols.length; i++)
+        {
+            String col = cols[i];
+            String value = inputs[i];
+
+            if(ENUM_CHOICES.containsKey(col) || DATE_COLUMNS.contains(col))
+            {
+                continue;
+            }
+
+            if(value.isEmpty())
+            {
+                return col + " cannot be empty.";
+            }
+
+            if(col.toLowerCase().endsWith("_id") || col.equals("capacity") || col.equals("quantity_rented"))
+            {
+                if(Integer.parseInt(value) < 0)
+                {
+                    return col + " must be a whole number.";
+                }
+            }
+
+            if(MAX_LENGTH.containsKey(col) && value.length() > MAX_LENGTH.get(col))
+            {
+                return col + " can only be up to " + MAX_LENGTH.get(col) + " characters.";
+            }
+        }
+
+        return null;
     }
 }

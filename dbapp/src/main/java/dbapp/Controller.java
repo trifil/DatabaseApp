@@ -128,6 +128,11 @@ public class Controller implements ActionListener{
                 int id = InputWindow.askDelete(TABLES.get(table)[0]);
 
                 if(id >= 0){
+                    if(!checkId(table,String.valueOf(id)))
+                    {
+                        messageWindow("No matching record found.");
+                        return;
+                    }
                     int confirm = JOptionPane.showConfirmDialog(gui,
                             "Are you sure you want to delete this record?",
                             "Confirm Delete",
@@ -263,6 +268,21 @@ public class Controller implements ActionListener{
             messageWindow("Unable to delete record:\n" + e.getMessage());
         }
     }
+
+    public static boolean checkId(String table, String id)
+    {
+        String sql = "SELECT 1 FROM " + SQL_TABLE_NAMES.get(table) + " WHERE " + TABLES.get(table)[0] + " = ?";
+
+        try(Connection conn = Database.getConnection();
+            PreparedStatement stmnt = conn.prepareStatement(sql))
+        {
+            stmnt.setString(1, id);
+            return stmnt.executeQuery().next();
+        } catch (SQLException e)
+        {
+            return true;
+        }
+    } 
     
     public void messageWindow(String msg)
     {
